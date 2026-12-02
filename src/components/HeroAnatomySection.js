@@ -129,7 +129,7 @@ export default function HeroAnatomySection() {
       <div className="relative z-20 h-[105vh] max-w-[1440px] mx-auto px-6 md:px-12 flex items-center pointer-events-none">
         <motion.div
           style={{ opacity: anatomyOpacity, y: anatomyY }}
-          className="pointer-events-auto w-full md:w-[50%] md:ml-auto pt-12"
+          className="pointer-events-auto w-full md:w-[46%] md:ml-auto pt-12"
         >
           <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#ff521b] mb-3">
             ( ANATOMY )

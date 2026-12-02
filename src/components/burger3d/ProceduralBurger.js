@@ -27,20 +27,18 @@ const useBurgerAssets = () => {
         sauce: new THREE.CylinderGeometry(1.56, 1.6, 0.07, 56),
         drip: new THREE.CapsuleGeometry(0.06, 0.16, 4, 8),
         seed: new THREE.SphereGeometry(1, 8, 6),
-        hit: new THREE.CylinderGeometry(2, 2, 2.6, 16),
       },
       mat: {
-        top: new THREE.MeshPhysicalMaterial({ color: "#c27a36", roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.4, bumpMap: noise, bumpScale: 0.6 }),
-        bottom: new THREE.MeshPhysicalMaterial({ color: "#d69a5c", roughness: 0.65, clearcoat: 0.3, bumpMap: noise, bumpScale: 0.6 }),
-        patty: new THREE.MeshStandardMaterial({ color: "#5a2f19", roughness: 0.78, bumpMap: noise, bumpScale: 3 }),
-        cheese: new THREE.MeshPhysicalMaterial({ color: "#f3a21f", roughness: 0.32, clearcoat: 0.4, emissive: "#5a2a00", emissiveIntensity: 0.15 }),
-        tomato: new THREE.MeshPhysicalMaterial({ color: "#cf2a1c", roughness: 0.25, clearcoat: 0.9, clearcoatRoughness: 0.1 }),
-        lettuce: new THREE.MeshStandardMaterial({ color: "#74c043", roughness: 0.5, side: THREE.DoubleSide }),
-        lettuce2: new THREE.MeshStandardMaterial({ color: "#4f9a2a", roughness: 0.55, side: THREE.DoubleSide }),
-        sauce: new THREE.MeshPhysicalMaterial({ color: "#e5702a", roughness: 0.15, clearcoat: 1 }),
-        seed: new THREE.MeshStandardMaterial({ color: "#f3e2b8", roughness: 0.6 }),
-        hit: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-        crumb: new THREE.PointsMaterial({ color: "#e3a35e", size: 0.05, transparent: true, opacity: 0, depthWrite: false }),
+        top: new THREE.MeshPhysicalMaterial({ color: "#c87932", roughness: 0.36, clearcoat: 0.78, clearcoatRoughness: 0.22, envMapIntensity: 1.35, bumpMap: noise, bumpScale: 0.55 }),
+        bottom: new THREE.MeshPhysicalMaterial({ color: "#d69454", roughness: 0.52, clearcoat: 0.42, clearcoatRoughness: 0.32, envMapIntensity: 1.15, bumpMap: noise, bumpScale: 0.55 }),
+        patty: new THREE.MeshStandardMaterial({ color: "#4a2412", roughness: 0.68, metalness: 0.08, envMapIntensity: 1.1, bumpMap: noise, bumpScale: 3.2 }),
+        cheese: new THREE.MeshPhysicalMaterial({ color: "#f5a623", roughness: 0.24, clearcoat: 0.55, clearcoatRoughness: 0.18, emissive: "#6b2e00", emissiveIntensity: 0.22, envMapIntensity: 1.3 }),
+        tomato: new THREE.MeshPhysicalMaterial({ color: "#cf2a1c", roughness: 0.22, clearcoat: 0.92, clearcoatRoughness: 0.08, envMapIntensity: 1.25 }),
+        lettuce: new THREE.MeshStandardMaterial({ color: "#74c043", roughness: 0.48, envMapIntensity: 1.05, side: THREE.DoubleSide }),
+        lettuce2: new THREE.MeshStandardMaterial({ color: "#4f9a2a", roughness: 0.52, envMapIntensity: 1.0, side: THREE.DoubleSide }),
+        sauce: new THREE.MeshPhysicalMaterial({ color: "#e8641b", roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.4 }),
+        seed: new THREE.MeshStandardMaterial({ color: "#f3e2b8", roughness: 0.55 }),
+        crumb: new THREE.PointsMaterial({ color: "#e3a35e", size: 0.048, transparent: true, opacity: 0, depthWrite: false }),
       },
       seeds: G.seedMatrices(),
       crumbs: G.crumbPositions(),
@@ -63,7 +61,6 @@ export const ProceduralBurger = ({ explodeRef, handlers }) => {
   const prog = useRef(Object.fromEntries(KEYS.map((k) => [k, 0])));
   const seedRef = useRef();
   const crumbRef = useRef();
-  const hitRef = useRef();
 
   useEffect(() => {
     const m = seedRef.current;
@@ -92,17 +89,15 @@ export const ProceduralBurger = ({ explodeRef, handlers }) => {
     const avg = prog.current.top;
     if (crumbRef.current) {
       mat.crumb.opacity = avg * 0.85;
-      crumbRef.current.rotation.y += dt * 0.08;
+      crumbRef.current.position.y = 1.05 + Math.sin(t * 0.8) * 0.08;
       crumbRef.current.visible = avg > 0.02;
     }
-    if (hitRef.current) hitRef.current.scale.y = 1 + avg * 1.3;
   });
 
   const set = (k) => (el) => (refs.current[k] = el);
 
   return (
     <group position={[0, -1.05, 0]} {...handlers}>
-      <mesh ref={hitRef} geometry={geo.hit} material={mat.hit} position={[0, 1.05, 0]} />
       <group ref={set("bottom")}><mesh geometry={geo.bottom} material={mat.bottom} castShadow /></group>
       <group ref={set("sauce")}>
         <mesh geometry={geo.sauce} material={mat.sauce} position={[0, 0.035, 0]} />

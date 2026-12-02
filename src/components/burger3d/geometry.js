@@ -77,12 +77,17 @@ export const seedMatrices = (count = 70) => {
   });
 };
 
-export const crumbPositions = (count = 90) => {
+export const crumbPositions = (count = 80) => {
   const rnd = seeded(5);
   const arr = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    const a = rnd() * Math.PI * 2, r = 1.9 + rnd() * 1.4;
-    arr.set([Math.cos(a) * r, (rnd() - 0.5) * 4.2, Math.sin(a) * r], i * 3);
+    const a = rnd() * Math.PI * 2;
+    const r = 1.55 + rnd() * 0.75;
+    // Bias crumbs slightly left/behind so they never drift over right-side Anatomy copy
+    const x = Math.min(0.25, Math.cos(a) * r);
+    const y = (rnd() - 0.5) * 3.8;
+    const z = Math.sin(a) * r - 0.25;
+    arr.set([x, y, z], i * 3);
   }
   return arr;
 };

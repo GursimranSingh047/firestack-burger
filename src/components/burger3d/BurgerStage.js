@@ -9,12 +9,19 @@ import { isTouchDevice } from "@/lib/webgl";
 
 const { damp, smoothstep, clamp } = THREE.MathUtils;
 
+const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+
+// Confined strictly to the left side behind the 3D burger during Anatomy
 const Bits = ({ scroll }) => {
   const items = useMemo(() => {
     const colors = ["#74c043", "#cf2a1c", "#f3e2b8", "#f3a21f", "#b35a1c"];
     return Array.from({ length: 14 }, (_, i) => ({
-      x: (((i * 37) % 13) / 13 - 0.5) * 9, y: (((i * 53) % 11) / 11 - 0.5) * 5,
-      z: -10 + ((i * 29) % 9) * 0.8, c: colors[i % 5], s: 0.035 + (i % 4) * 0.015, r: i,
+      x: -4.4 + (((i * 37) % 13) / 13) * 2.6,
+      y: (((i * 53) % 11) / 11 - 0.5) * 4.2,
+      z: -9.5 + ((i * 29) % 9) * 0.75,
+      c: colors[i % 5],
+      s: 0.032 + (i % 4) * 0.013,
+      r: i,
     }));
   }, []);
   const ref = useRef();
@@ -22,10 +29,10 @@ const Bits = ({ scroll }) => {
     const p = scroll?.get() ?? 0;
     ref.current?.children.forEach((m, i) => {
       const it = items[i];
-      m.position.z = it.z + p * 14;
+      m.position.z = it.z + p * 12;
       m.rotation.x += dt * 0.4;
       m.rotation.y += dt * 0.3;
-      m.visible = p > 0.02 && m.position.z < st.camera.position.z - 3;
+      m.visible = p > 0.14 && m.position.z < st.camera.position.z - 4.5;
     });
   });
   return (
@@ -36,6 +43,97 @@ const Bits = ({ scroll }) => {
           <meshStandardMaterial color={it.c} roughness={0.5} />
         </mesh>
       ))}
+    </group>
+  );
+};
+
+// Soft circular ember sprite generated locally without network fetches
+const createEmberTexture = () => {
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, "rgba(255, 220, 170, 1)");
+  grad.addColorStop(0.28, "rgba(255, 118, 28, 0.92)");
+  grad.addColorStop(0.65, "rgba(255, 82, 0, 0.3)");
+  grad.addColorStop(1, "rgba(255, 82, 0, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(canvas);
+};
+
+const Embers = ({ variant, scroll }) => {
+  const count = 32;
+  const pointsRef = useRef();
+  const groupRef = useRef();
+  const { size } = useThree();
+  const hero = variant === "hero";
+
+  const { texture, positions, meta } = useMemo(() => {
+    const rnd = seeded(42);
+    const pos = new Float32Array(count * 3);
+    const m = [];
+    for (let i = 0; i < count; i++) {
+      const bx = (rnd() - 0.62) * 2.3;
+      const by = (rnd() - 0.5) * 5.2;
+      const bz = -1.6 - rnd() * 2.4;
+      pos.set([bx, by, bz], i * 3);
+      m.push({
+        bx,
+        speed: 0.24 + rnd() * 0.34,
+        phase: rnd() * Math.PI * 2,
+        amp: 0.07 + rnd() * 0.1,
+      });
+    }
+    return { texture: createEmberTexture(), positions: pos, meta: m };
+  }, []);
+
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  useFrame((state, dt) => {
+    if (!pointsRef.current || !groupRef.current) return;
+    const p = scroll?.get() ?? 0;
+    const w = size.width;
+    const mobile = w < 768;
+    const tablet = w < 1100;
+    const targetX = hero
+      ? mobile
+        ? 0
+        : THREE.MathUtils.lerp(tablet ? 1.25 : 1.8, tablet ? -1.85 : -2.65, smoothstep(p, 0.12, 0.48))
+      : 0;
+    groupRef.current.position.x = damp(groupRef.current.position.x, targetX, 14, dt);
+
+    const attr = pointsRef.current.geometry.attributes.position;
+    const t = state.clock.elapsedTime;
+    for (let i = 0; i < count; i++) {
+      const item = meta[i];
+      let y = attr.getY(i) + item.speed * dt;
+      if (y > 2.7) y = -2.6;
+      const x = item.bx + Math.sin(t * 0.9 + item.phase) * item.amp;
+      attr.setXY(i, x, y);
+    }
+    attr.needsUpdate = true;
+  });
+
+  return (
+    <group ref={groupRef}>
+      <points ref={pointsRef}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        </bufferGeometry>
+        <pointsMaterial
+          map={texture}
+          color={new THREE.Color(2.2, 0.92, 0.25)}
+          size={0.14}
+          sizeAttenuation
+          transparent
+          opacity={0.78}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </points>
     </group>
   );
 };
@@ -61,6 +159,10 @@ const Rig = ({ variant, ctrl, explodeTarget, scroll }) => {
     return () => { document.body.style.cursor = ""; };
   }, []);
 
+  useFrame(({ gl }) => {
+    gl.setClearAlpha(0);
+  }, -1);
+
   useFrame((state, dt) => {
     const c = ctrl.current;
     const t = state.clock.elapsedTime;
@@ -84,36 +186,43 @@ const Rig = ({ variant, ctrl, explodeTarget, scroll }) => {
     const sc = base * (c.hover ? 1.06 : 1);
     const m = mover.current;
     m.scale.setScalar(damp(m.scale.x, sc, 5, dt));
-    const x = hero ? (mobile ? 0 : THREE.MathUtils.lerp(tablet ? 1.25 : 1.8, tablet ? -1.25 : -1.8, smoothstep(p, 0.25, 0.75))) : 0;
+    const x = hero ? (mobile ? 0 : THREE.MathUtils.lerp(tablet ? 1.25 : 1.8, tablet ? -1.75 : -2.45, smoothstep(p, 0.12, 0.48))) : 0;
     const y = hero ? (mobile ? 1.15 : 0) : mobile ? -0.2 : -0.75;
-    m.position.x = damp(m.position.x, x, 4, dt);
-    m.position.y = damp(m.position.y, y + Math.sin(t * 1.1) * (c.hover ? 0.08 : 0.04), 4, dt);
-    shadow.current.position.y = -1.1 - e.current * 1.35;
-    shadow.current.scale.setScalar(1 + e.current * 0.25);
+    m.position.x = damp(m.position.x, x, 14, dt);
+    m.position.y = damp(m.position.y, y + Math.sin(t * 1.1) * (c.hover ? 0.08 : 0.04), 8, dt);
+    shadow.current.position.y = -1.35 - e.current * 1.35;
+    shadow.current.scale.setScalar(1 + e.current * 0.2);
 
     const fit = mobile ? (base * 2.15) / (0.2867 * aspect) : Math.max(10.5, 3.6 / (0.2867 * aspect) + 2);
     const camZ = hero ? fit + e.current * 4.2 - p * 0.8 : fit + 2.2 + e.current * 3 - p * 2.6;
-    camera.position.z = damp(camera.position.z, camZ, 3, dt);
-    camera.position.x = damp(camera.position.x, hero ? Math.sin(p * Math.PI) * 0.5 : 0, 3, dt);
-    camera.position.y = damp(camera.position.y, 0.45 + e.current * 0.4, 3, dt);
+    camera.position.z = damp(camera.position.z, camZ, 10, dt);
+    camera.position.x = damp(camera.position.x, 0, 10, dt);
+    camera.position.y = damp(camera.position.y, 0.45 + e.current * 0.4, 8, dt);
     camera.lookAt(0, mobile && hero ? 0.6 : 0, 0);
-    key.current.intensity = damp(key.current.intensity, c.hover ? 95 : 70, 4, dt);
+    key.current.intensity = damp(key.current.intensity, c.hover ? 105 : 78, 4, dt);
   });
 
   return (
     <>
-      <ambientLight intensity={0.25} color="#ffd9b0" />
-      <spotLight ref={key} position={[4, 6, 5]} angle={0.5} penumbra={0.9} intensity={70} color="#ffb877" />
-      <pointLight position={[-4, 1.5, -3]} intensity={30} color="#ff4d1a" />
-      <pointLight position={[0, -2, 4]} intensity={5} color="#ffd2a8" />
-      <Environment resolution={64} frames={1}>
-        <Lightformer form="rect" intensity={2.2} color="#ffcf9a" position={[3, 3, 3]} scale={[4, 2, 1]} />
-        <Lightformer form="rect" intensity={1.6} color="#ff6a2b" position={[-4, 1, -2]} scale={[3, 3, 1]} />
-        <Lightformer form="ring" intensity={0.8} color="#ffffff" position={[0, 5, 0]} scale={3} />
+      <ambientLight intensity={0.28} color="#ffd9b0" />
+      <spotLight ref={key} position={[4, 6.5, 5]} angle={0.48} penumbra={0.85} intensity={78} color="#ffc082" />
+      {/* Warm orange studio rim / back lights (#ff6a00) */}
+      <pointLight position={[-3.5, 2.2, -3.5]} intensity={52} color="#ff6a00" />
+      <pointLight position={[2.8, 1.4, -3.8]} intensity={34} color="#ff6a00" />
+      <pointLight position={[0, -2, 4]} intensity={6} color="#ffd2a8" />
+
+      {/* Studio softbox HDRI environment (zero external network dependency) */}
+      <Environment resolution={256} frames={1}>
+        <Lightformer form="rect" intensity={2.6} color="#fff1dc" position={[3.5, 4.5, 3]} scale={[5, 2.5, 1]} />
+        <Lightformer form="rect" intensity={1.4} color="#dfeaff" position={[-4.5, 2.5, 3]} scale={[3, 4, 1]} />
+        <Lightformer form="rect" intensity={2.4} color="#ff6a00" position={[-3.5, 1.5, -3]} scale={[4, 3, 1]} />
+        <Lightformer form="rect" intensity={1.8} color="#ff6a00" position={[3.5, 1.2, -3]} scale={[3, 2.5, 1]} />
+        <Lightformer form="ring" intensity={1.2} color="#ffffff" position={[0, 6, 0]} rotation={[Math.PI / 2, 0, 0]} scale={4} />
       </Environment>
+
       <group ref={mover}>
         <group ref={shadow}>
-          <ContactShadows opacity={0.75} scale={9} blur={2.6} far={3.5} resolution={256} color="#000000" />
+          <ContactShadows opacity={0.55} scale={8} blur={2.8} far={3.5} resolution={256} color="#000000" />
         </group>
         <group ref={spinner}>
           {BURGER_MODEL_URL ? (
@@ -123,6 +232,8 @@ const Rig = ({ variant, ctrl, explodeTarget, scroll }) => {
           )}
         </group>
       </group>
+
+      <Embers variant={variant} scroll={scroll} />
       {hero && <Bits scroll={scroll} />}
     </>
   );
@@ -180,6 +291,7 @@ export default function BurgerStage({ variant = "hero", exploded, onToggle, scro
       onPointerUp={up}
       onPointerLeave={up}
       onPointerCancel={up}
+      onDoubleClick={() => ctrl.current.onDouble?.()}
     >
       <Canvas
         frameloop={active ? "always" : "never"}
