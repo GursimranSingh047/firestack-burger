@@ -15,9 +15,44 @@ const STACK = {
 };
 const KEYS = Object.keys(STACK);
 
+const LAYER_MATS = {
+  bottom: ["bottom"],
+  sauce: ["sauce"],
+  patty: ["patty"],
+  cheese: ["cheese"],
+  tomato: ["tomato"],
+  lettuce: ["lettuce", "lettuce2"],
+  top: ["top", "seed"],
+};
+
+const HIGHLIGHT_EMISSIVE = new THREE.Color("#ff6a00");
+
 const useBurgerAssets = () => {
   const a = useMemo(() => {
     const noise = G.noiseTexture();
+    const mat = {
+      top: new THREE.MeshPhysicalMaterial({ color: "#c87932", roughness: 0.36, clearcoat: 0.78, clearcoatRoughness: 0.22, envMapIntensity: 1.35, bumpMap: noise, bumpScale: 0.55 }),
+      bottom: new THREE.MeshPhysicalMaterial({ color: "#d69454", roughness: 0.52, clearcoat: 0.42, clearcoatRoughness: 0.32, envMapIntensity: 1.15, bumpMap: noise, bumpScale: 0.55 }),
+      patty: new THREE.MeshStandardMaterial({ color: "#4a2412", roughness: 0.68, metalness: 0.08, envMapIntensity: 1.1, bumpMap: noise, bumpScale: 3.2 }),
+      cheese: new THREE.MeshPhysicalMaterial({ color: "#f5a623", roughness: 0.24, clearcoat: 0.55, clearcoatRoughness: 0.18, emissive: "#6b2e00", emissiveIntensity: 0.22, envMapIntensity: 1.3 }),
+      tomato: new THREE.MeshPhysicalMaterial({ color: "#cf2a1c", roughness: 0.22, clearcoat: 0.92, clearcoatRoughness: 0.08, envMapIntensity: 1.25 }),
+      lettuce: new THREE.MeshStandardMaterial({ color: "#74c043", roughness: 0.48, envMapIntensity: 1.05, side: THREE.DoubleSide }),
+      lettuce2: new THREE.MeshStandardMaterial({ color: "#4f9a2a", roughness: 0.52, envMapIntensity: 1.0, side: THREE.DoubleSide }),
+      sauce: new THREE.MeshPhysicalMaterial({ color: "#e8641b", roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.4 }),
+      seed: new THREE.MeshStandardMaterial({ color: "#f3e2b8", roughness: 0.55 }),
+      crumb: new THREE.PointsMaterial({ color: "#e3a35e", size: 0.048, transparent: true, opacity: 0, depthWrite: false }),
+    };
+
+    const base = {};
+    Object.entries(mat).forEach(([k, m]) => {
+      if (k === "crumb") return;
+      base[k] = {
+        color: m.color.clone(),
+        emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+        emissiveIntensity: m.emissiveIntensity ?? 0,
+      };
+    });
+
     return {
       noise,
       geo: {
@@ -28,18 +63,8 @@ const useBurgerAssets = () => {
         drip: new THREE.CapsuleGeometry(0.06, 0.16, 4, 8),
         seed: new THREE.SphereGeometry(1, 8, 6),
       },
-      mat: {
-        top: new THREE.MeshPhysicalMaterial({ color: "#c87932", roughness: 0.36, clearcoat: 0.78, clearcoatRoughness: 0.22, envMapIntensity: 1.35, bumpMap: noise, bumpScale: 0.55 }),
-        bottom: new THREE.MeshPhysicalMaterial({ color: "#d69454", roughness: 0.52, clearcoat: 0.42, clearcoatRoughness: 0.32, envMapIntensity: 1.15, bumpMap: noise, bumpScale: 0.55 }),
-        patty: new THREE.MeshStandardMaterial({ color: "#4a2412", roughness: 0.68, metalness: 0.08, envMapIntensity: 1.1, bumpMap: noise, bumpScale: 3.2 }),
-        cheese: new THREE.MeshPhysicalMaterial({ color: "#f5a623", roughness: 0.24, clearcoat: 0.55, clearcoatRoughness: 0.18, emissive: "#6b2e00", emissiveIntensity: 0.22, envMapIntensity: 1.3 }),
-        tomato: new THREE.MeshPhysicalMaterial({ color: "#cf2a1c", roughness: 0.22, clearcoat: 0.92, clearcoatRoughness: 0.08, envMapIntensity: 1.25 }),
-        lettuce: new THREE.MeshStandardMaterial({ color: "#74c043", roughness: 0.48, envMapIntensity: 1.05, side: THREE.DoubleSide }),
-        lettuce2: new THREE.MeshStandardMaterial({ color: "#4f9a2a", roughness: 0.52, envMapIntensity: 1.0, side: THREE.DoubleSide }),
-        sauce: new THREE.MeshPhysicalMaterial({ color: "#e8641b", roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.4 }),
-        seed: new THREE.MeshStandardMaterial({ color: "#f3e2b8", roughness: 0.55 }),
-        crumb: new THREE.PointsMaterial({ color: "#e3a35e", size: 0.048, transparent: true, opacity: 0, depthWrite: false }),
-      },
+      mat,
+      base,
       seeds: G.seedMatrices(),
       crumbs: G.crumbPositions(),
     };
@@ -55,10 +80,13 @@ const useBurgerAssets = () => {
   return a;
 };
 
-export const ProceduralBurger = ({ explodeRef, handlers }) => {
-  const { geo, mat, seeds, crumbs } = useBurgerAssets();
+export const ProceduralBurger = ({ explodeRef, activeLayerRef, handlers }) => {
+  const { geo, mat, base, seeds, crumbs } = useBurgerAssets();
   const refs = useRef({});
   const prog = useRef(Object.fromEntries(KEYS.map((k) => [k, 0])));
+  const focusProg = useRef(Object.fromEntries(KEYS.map((k) => [k, 0])));
+  const dimProg = useRef(Object.fromEntries(KEYS.map((k) => [k, 0])));
+  const spreadProg = useRef(Object.fromEntries(KEYS.map((k) => [k, 0])));
   const seedRef = useRef();
   const crumbRef = useRef();
 
@@ -70,25 +98,60 @@ export const ProceduralBurger = ({ explodeRef, handlers }) => {
   }, [seeds]);
 
   useFrame((state, dt) => {
+    const step = Math.min(dt, 0.08);
     const target = explodeRef.current;
+    const activeKey = activeLayerRef?.current ?? null;
+    const activeIdx = activeKey ? KEYS.indexOf(activeKey) : -1;
     const t = state.clock.elapsedTime;
+    const lerpAlpha = Math.min(1, step * 10);
+
     KEYS.forEach((k, i) => {
       const [y, ex, spin, speed, fl] = STACK[k];
-      const p = (prog.current[k] = THREE.MathUtils.damp(prog.current[k], target, speed, dt));
+      const p = (prog.current[k] = THREE.MathUtils.damp(prog.current[k], target, speed, step));
+      const f = (focusProg.current[k] = THREE.MathUtils.lerp(focusProg.current[k], activeKey === k ? 1 : 0, lerpAlpha));
+      const d = (dimProg.current[k] = THREE.MathUtils.lerp(dimProg.current[k], activeKey && activeKey !== k ? 1 : 0, lerpAlpha));
+
+      let targetSpread = 0;
+      if (activeIdx !== -1) {
+        if (i === activeIdx) targetSpread = k === "bottom" ? -0.14 : k === "top" ? 0.22 : 0.08;
+        else if (i > activeIdx) targetSpread = 0.22;
+        else targetSpread = -0.18;
+      }
+      const sp = (spreadProg.current[k] = THREE.MathUtils.lerp(spreadProg.current[k], targetSpread, lerpAlpha));
+
       const g = refs.current[k];
       if (!g) return;
-      g.position.y = y + ex * p + Math.sin(t * 0.9 + i * 1.3) * 0.06 * fl * p;
+      g.position.y = y + ex * p + sp + Math.sin(t * 0.9 + i * 1.3) * 0.06 * fl * p;
+      g.position.z = 0.45 * f - 0.16 * d;
       g.rotation.y = spin * p;
-      g.rotation.x = (i % 2 ? 1 : -1) * 0.07 * p;
-      if (k === "cheese") g.scale.set(1 + p * 0.06, 1 + p * 0.55, 1 + p * 0.06);
+      g.rotation.x = (i % 2 ? 1 : -1) * 0.07 * p + 0.06 * f;
+
+      const s = 1 + 0.055 * f - 0.03 * d;
+      if (k === "cheese") {
+        g.scale.set((1 + p * 0.06) * s, (1 + p * 0.55) * s, (1 + p * 0.06) * s);
+      } else {
+        g.scale.setScalar(s);
+      }
+
       if (k === "tomato") g.children.forEach((c, j) => {
         const a = (j / 3) * Math.PI * 2;
         c.position.set(Math.cos(a) * (0.72 + p * 0.38), 0.065, Math.sin(a) * (0.72 + p * 0.38));
       });
+
+      LAYER_MATS[k].forEach((mKey) => {
+        const m = mat[mKey];
+        const b = base[mKey];
+        if (!m || !b) return;
+        const dimFactor = 1 - 0.62 * d;
+        m.color.copy(b.color).multiplyScalar(dimFactor);
+        m.emissive.copy(b.emissive).lerp(HIGHLIGHT_EMISSIVE, f * 0.72);
+        m.emissiveIntensity = THREE.MathUtils.lerp(b.emissiveIntensity * dimFactor, b.emissiveIntensity + 0.34, f);
+      });
     });
+
     const avg = prog.current.top;
     if (crumbRef.current) {
-      mat.crumb.opacity = avg * 0.85;
+      mat.crumb.opacity = avg * 0.85 * (activeKey ? 0.55 : 1);
       crumbRef.current.position.y = 1.05 + Math.sin(t * 0.8) * 0.08;
       crumbRef.current.visible = avg > 0.02;
     }

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useScroll } from "framer-motion";
 import { Flame } from "lucide-react";
 import BurgerStage from "@/components/burger3d/BurgerStage";
+import MagneticButton from "@/components/ui/MagneticButton";
+import { MaskRevealLine } from "@/components/ui/MaskReveal";
 
 export default function LastCallSection() {
   const sectionRef = useRef(null);
@@ -18,7 +20,7 @@ export default function LastCallSection() {
     if (!el) return;
     const observer = new IntersectionObserver(
       ([entry]) => setStageActive(entry.isIntersecting),
-      { rootMargin: "200px 0px" }
+      { rootMargin: "400px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -58,21 +60,23 @@ export default function LastCallSection() {
           ( 05 ) LAST CALL
         </p>
         <h2 className="font-display-tight font-black uppercase text-[clamp(2.5rem,6vw,5.4rem)] text-white">
-          READY FOR THE
-          <br />
-          <span className="text-[#ff521b]">FIRST BITE?</span>
+          <MaskRevealLine>READY FOR THE</MaskRevealLine>
+          <MaskRevealLine delay={0.09}>
+            <span className="text-[#ff521b]">FIRST BITE?</span>
+          </MaskRevealLine>
         </h2>
       </div>
 
       {/* Bottom CTA */}
       <div className="relative z-20">
-        <a
+        <MagneticButton
           href="#menu"
-          className="bg-[#ff521b] hover:bg-[#ff6a33] text-[#0b0b0c] font-mono text-[12px] font-bold uppercase tracking-[0.22em] px-8 py-4 inline-flex items-center gap-2.5 transition-colors shadow-[0_14px_40px_rgba(255,82,27,0.3)]"
+          className="bg-[#ff521b] hover:bg-[#ff6a33] text-[#0b0b0c] font-mono text-[12px] font-bold uppercase tracking-[0.22em] px-8 py-4 transition-colors shadow-[0_14px_40px_rgba(255,82,27,0.3)]"
+          innerClassName="inline-flex items-center gap-2.5"
         >
           <Flame className="w-4 h-4" />
           GET HUNGRY
-        </a>
+        </MagneticButton>
       </div>
     </section>
   );

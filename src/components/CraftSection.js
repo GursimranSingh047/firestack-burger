@@ -1,11 +1,15 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { MaskRevealLine } from "@/components/ui/MaskReveal";
 import { IMAGES } from "@/config/assets";
 import { CRAFT_INGREDIENTS } from "@/data/menuData";
+import { isTouchDevice } from "@/lib/webgl";
 
 export default function CraftSection() {
   const showcaseRef = useRef(null);
   const prefersReduced = useReducedMotion();
+  const touch = useMemo(isTouchDevice, []);
+  const allowHoverMotion = !prefersReduced && !touch;
 
   const { scrollYProgress } = useScroll({
     target: showcaseRef,
@@ -72,11 +76,11 @@ export default function CraftSection() {
             ( 02 ) THE CRAFT
           </p>
           <h2 className="font-display-tight font-black uppercase text-[clamp(2.5rem,6vw,5.4rem)] text-white">
-            NOTHING RANDOM.
-            <br />
-            <span className="text-[#ff521b]">EVERYTHING</span>
-            <br />
-            INTENTIONAL.
+            <MaskRevealLine>NOTHING RANDOM.</MaskRevealLine>
+            <MaskRevealLine delay={0.08}>
+              <span className="text-[#ff521b]">EVERYTHING</span>
+            </MaskRevealLine>
+            <MaskRevealLine delay={0.16}>INTENTIONAL.</MaskRevealLine>
           </h2>
         </div>
       </div>
@@ -94,12 +98,37 @@ export default function CraftSection() {
               className="group border-b lg:border-b-0 lg:border-r last:border-r-0 border-white/[0.08] px-7 py-10 flex flex-col hover:bg-white/[0.02] transition-colors"
             >
               <div className="h-28 flex items-center justify-center mb-8">
-                <img
-                  src={item.image}
-                  alt={item.title}
-                  loading="lazy"
-                  className="max-h-24 w-auto object-contain mix-blend-lighten transition-transform duration-500 group-hover:scale-110"
-                />
+                <motion.div
+                  animate={prefersReduced ? undefined : { y: [0, -7, 0] }}
+                  transition={
+                    prefersReduced
+                      ? undefined
+                      : {
+                          duration: 3.4 + idx * 0.35,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                          delay: idx * 0.28,
+                        }
+                  }
+                  className="mix-blend-lighten will-change-transform"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    loading="lazy"
+                    style={{
+                      WebkitMaskImage: "radial-gradient(closest-side, #000 66%, transparent 100%)",
+                      maskImage: "radial-gradient(closest-side, #000 66%, transparent 100%)",
+                    }}
+                    className={`max-h-24 w-auto object-contain transition-transform duration-500 ease-out ${
+                      allowHoverMotion
+                        ? idx % 2 === 0
+                          ? "group-hover:scale-110 group-hover:rotate-3"
+                          : "group-hover:scale-110 group-hover:-rotate-3"
+                        : ""
+                    }`}
+                  />
+                </motion.div>
               </div>
 
               <span className="font-mono text-[11px] text-[#ff521b] mb-3">{item.num}</span>

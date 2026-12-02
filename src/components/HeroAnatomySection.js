@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowDownRight, MousePointerClick } from "lucide-react";
 import BurgerStage from "@/components/burger3d/BurgerStage";
+import MagneticButton from "@/components/ui/MagneticButton";
+import { MaskRevealLine } from "@/components/ui/MaskReveal";
 import { ANATOMY_LAYERS } from "@/data/menuData";
 
 export default function HeroAnatomySection() {
   const containerRef = useRef(null);
   const [exploded, setExploded] = useState(false);
   const [stageActive, setStageActive] = useState(true);
+  const [activeLayer, setActiveLayer] = useState(null);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -25,7 +28,7 @@ export default function HeroAnatomySection() {
     if (!el) return;
     const observer = new IntersectionObserver(
       ([entry]) => setStageActive(entry.isIntersecting),
-      { rootMargin: "200px 0px" }
+      { rootMargin: "400px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -59,6 +62,7 @@ export default function HeroAnatomySection() {
             onToggle={toggleExplode}
             scroll={scrollYProgress}
             active={stageActive}
+            activeLayer={activeLayer}
             testId="hero-burger-stage"
           />
         </div>
@@ -73,22 +77,26 @@ export default function HeroAnatomySection() {
               ( EST. 2026 ) FLAME-FORGED SMASH BURGERS
             </p>
             <h1 className="font-display-tight font-black uppercase text-[clamp(3.1rem,6.6vw,5.9rem)] text-white">
-              BUILT TO
-              <br />
-              BE <span className="text-[#ff521b]">CRAVED.</span>
+              <MaskRevealLine immediate delay={0.05}>
+                BUILT TO
+              </MaskRevealLine>
+              <MaskRevealLine immediate delay={0.14}>
+                BE <span className="text-[#ff521b]">CRAVED.</span>
+              </MaskRevealLine>
             </h1>
             <p className="mt-6 text-[16px] md:text-[18px] leading-[1.55] text-white/60 max-w-[330px]">
               Big flavor. Real ingredients. Zero compromise.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-6">
-              <a
+              <MagneticButton
                 href="#menu"
-                className="bg-[#ff521b] hover:bg-[#ff6a33] text-[#0b0b0c] font-mono text-[11px] font-bold uppercase tracking-[0.2em] px-6 py-4 inline-flex items-center gap-3 transition-colors"
+                className="bg-[#ff521b] hover:bg-[#ff6a33] text-[#0b0b0c] font-mono text-[11px] font-bold uppercase tracking-[0.2em] px-6 py-4 transition-colors"
+                innerClassName="inline-flex items-center gap-3"
               >
                 EXPLORE THE MENU
                 <ArrowDownRight className="w-4 h-4" />
-              </a>
+              </MagneticButton>
 
               <button
                 type="button"
@@ -135,31 +143,56 @@ export default function HeroAnatomySection() {
             ( ANATOMY )
           </p>
           <h2 className="font-display-tight font-black uppercase text-[clamp(2.4rem,4.5vw,4rem)] text-white">
-            SEVEN LAYERS.
-            <br />
-            ONE OBSESSION.
+            <MaskRevealLine>SEVEN LAYERS.</MaskRevealLine>
+            <MaskRevealLine delay={0.09}>ONE OBSESSION.</MaskRevealLine>
           </h2>
 
-          <ul className="mt-8 border-t border-white/[0.08]">
-            {ANATOMY_LAYERS.map((layer) => (
-              <li key={layer.num}>
-                <button
-                  type="button"
-                  onClick={toggleExplode}
-                  className="w-full flex items-center justify-between py-3.5 border-b border-white/[0.08] text-left group hover:border-[#ff521b]/40 transition-colors"
-                >
-                  <span className="flex items-center gap-5">
-                    <span className="font-mono text-[11px] text-[#ff521b]">{layer.num}</span>
-                    <span className="font-display font-extrabold uppercase tracking-wide text-[16px] text-white group-hover:text-[#ff521b] transition-colors">
-                      {layer.name}
+          <ul
+            className="mt-8 border-t border-white/[0.08]"
+            onMouseLeave={() => setActiveLayer(null)}
+          >
+            {ANATOMY_LAYERS.map((layer) => {
+              const isFocused = activeLayer === layer.key;
+              const isDimmed = activeLayer !== null && !isFocused;
+              return (
+                <li key={layer.num}>
+                  <button
+                    type="button"
+                    onClick={toggleExplode}
+                    onMouseEnter={() => setActiveLayer(layer.key)}
+                    onFocus={() => setActiveLayer(layer.key)}
+                    onBlur={() => setActiveLayer(null)}
+                    data-layer-key={layer.key}
+                    data-active={isFocused ? "true" : "false"}
+                    className={`w-full flex items-center justify-between py-3.5 px-2 -mx-2 border-b text-left transition-all duration-200 ${
+                      isFocused
+                        ? "border-[#ff521b]/70 bg-[#ff521b]/[0.06] opacity-100"
+                        : isDimmed
+                        ? "border-white/[0.08] opacity-40"
+                        : "border-white/[0.08] hover:border-[#ff521b]/40 opacity-100"
+                    }`}
+                  >
+                    <span className="flex items-center gap-5">
+                      <span className="font-mono text-[11px] text-[#ff521b]">{layer.num}</span>
+                      <span
+                        className={`font-display font-extrabold uppercase tracking-wide text-[16px] transition-colors ${
+                          isFocused ? "text-[#ff521b]" : "text-white"
+                        }`}
+                      >
+                        {layer.name}
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-[13px] text-white/45 group-hover:text-white/80 transition-colors">
-                    {layer.detail}
-                  </span>
-                </button>
-              </li>
-            ))}
+                    <span
+                      className={`text-[13px] transition-colors ${
+                        isFocused ? "text-white/90" : "text-white/45"
+                      }`}
+                    >
+                      {layer.detail}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </motion.div>
       </div>

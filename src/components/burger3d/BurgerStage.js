@@ -7,7 +7,7 @@ import { GlbBurger } from "./GlbBurger";
 import { BURGER_MODEL_URL } from "@/config/assets";
 import { isTouchDevice } from "@/lib/webgl";
 
-const { damp, smoothstep, clamp } = THREE.MathUtils;
+const { damp, smoothstep, clamp, lerp } = THREE.MathUtils;
 
 const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
@@ -26,12 +26,13 @@ const Bits = ({ scroll }) => {
   }, []);
   const ref = useRef();
   useFrame((st, dt) => {
+    const step = Math.min(dt, 0.08);
     const p = scroll?.get() ?? 0;
     ref.current?.children.forEach((m, i) => {
       const it = items[i];
       m.position.z = it.z + p * 12;
-      m.rotation.x += dt * 0.4;
-      m.rotation.y += dt * 0.3;
+      m.rotation.x += step * 0.4;
+      m.rotation.y += step * 0.3;
       m.visible = p > 0.14 && m.position.z < st.camera.position.z - 4.5;
     });
   });
@@ -93,6 +94,7 @@ const Embers = ({ variant, scroll }) => {
 
   useFrame((state, dt) => {
     if (!pointsRef.current || !groupRef.current) return;
+    const step = Math.min(dt, 0.08);
     const p = scroll?.get() ?? 0;
     const w = size.width;
     const mobile = w < 768;
@@ -100,15 +102,15 @@ const Embers = ({ variant, scroll }) => {
     const targetX = hero
       ? mobile
         ? 0
-        : THREE.MathUtils.lerp(tablet ? 1.25 : 1.8, tablet ? -1.85 : -2.65, smoothstep(p, 0.12, 0.48))
+        : lerp(tablet ? 1.25 : 1.8, tablet ? -1.85 : -2.65, smoothstep(p, 0.12, 0.48))
       : 0;
-    groupRef.current.position.x = damp(groupRef.current.position.x, targetX, 14, dt);
+    groupRef.current.position.x = damp(groupRef.current.position.x, targetX, 14, step);
 
     const attr = pointsRef.current.geometry.attributes.position;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < count; i++) {
       const item = meta[i];
-      let y = attr.getY(i) + item.speed * dt;
+      let y = attr.getY(i) + item.speed * step;
       if (y > 2.7) y = -2.6;
       const x = item.bx + Math.sin(t * 0.9 + item.phase) * item.amp;
       attr.setXY(i, x, y);
@@ -138,13 +140,14 @@ const Embers = ({ variant, scroll }) => {
   );
 };
 
-const Rig = ({ variant, ctrl, explodeTarget, scroll }) => {
+const Rig = ({ variant, ctrl, explodeTarget, activeLayerRef, pointerRef, reducedMotion, scroll }) => {
   const mover = useRef();
   const spinner = useRef();
   const shadow = useRef();
   const key = useRef();
   const explodeRef = useRef(0);
   const e = useRef(0);
+  const mouseTilt = useRef({ x: 0, y: 0 });
   const { size, camera } = useThree();
   const hero = variant === "hero";
 
@@ -164,6 +167,7 @@ const Rig = ({ variant, ctrl, explodeTarget, scroll }) => {
   }, -1);
 
   useFrame((state, dt) => {
+    const step = Math.min(dt, 0.08);
     const c = ctrl.current;
     const t = state.clock.elapsedTime;
     const p = scroll?.get() ?? 0;
@@ -171,35 +175,44 @@ const Rig = ({ variant, ctrl, explodeTarget, scroll }) => {
     const mobile = w < 768, tablet = w < 1100;
     const scrollEx = hero ? smoothstep(p, 0.4, 0.8) * 0.42 : 0;
     explodeRef.current = Math.max(explodeTarget.current, scrollEx);
-    e.current = damp(e.current, explodeRef.current, 2.6, dt);
+    e.current = damp(e.current, explodeRef.current, 2.6, step);
+
+    // Smooth damped mouse-follow parallax in Hero while keeping idle rotation & drag intact
+    const heroFade = hero ? 1 - smoothstep(p, 0.22, 0.65) : 0;
+    const useFollow = hero && !c.dragging && !reducedMotion;
+    const targetMouseX = useFollow ? pointerRef.current.x * heroFade : 0;
+    const targetMouseY = useFollow ? pointerRef.current.y * heroFade : 0;
+    const mouseAlpha = Math.min(1, step * 5.5);
+    mouseTilt.current.x = lerp(mouseTilt.current.x, targetMouseX, mouseAlpha);
+    mouseTilt.current.y = lerp(mouseTilt.current.y, targetMouseY, mouseAlpha);
 
     if (!c.dragging) {
-      c.vel = damp(c.vel, hero ? 0.28 : 0.18, 1.4, dt);
-      c.rot += c.vel * dt;
-      c.tilt = damp(c.tilt, 0, 2, dt);
+      c.vel = damp(c.vel, hero ? 0.28 : 0.18, 1.4, step);
+      c.rot += c.vel * step;
+      c.tilt = damp(c.tilt, 0, 2, step);
     }
     const s = spinner.current;
-    s.rotation.y = damp(s.rotation.y, c.rot + (hero ? p * Math.PI * 0.9 : 0), 8, dt);
-    s.rotation.x = damp(s.rotation.x, c.tilt + 0.12 + (hero ? p * 0.15 : 0), 6, dt);
+    s.rotation.y = damp(s.rotation.y, c.rot + (hero ? p * Math.PI * 0.9 : 0) + mouseTilt.current.x * 0.28, 8, step);
+    s.rotation.x = damp(s.rotation.x, c.tilt + 0.12 + (hero ? p * 0.15 : 0) - mouseTilt.current.y * 0.18, 6, step);
 
     const base = mobile ? 0.78 : tablet ? 0.88 : 1;
     const sc = base * (c.hover ? 1.06 : 1);
     const m = mover.current;
-    m.scale.setScalar(damp(m.scale.x, sc, 5, dt));
-    const x = hero ? (mobile ? 0 : THREE.MathUtils.lerp(tablet ? 1.25 : 1.8, tablet ? -1.75 : -2.45, smoothstep(p, 0.12, 0.48))) : 0;
+    m.scale.setScalar(damp(m.scale.x, sc, 5, step));
+    const x = hero ? (mobile ? 0 : lerp(tablet ? 1.25 : 1.8, tablet ? -1.75 : -2.45, smoothstep(p, 0.12, 0.48))) : 0;
     const y = hero ? (mobile ? 1.15 : 0) : mobile ? -0.2 : -0.75;
-    m.position.x = damp(m.position.x, x, 14, dt);
-    m.position.y = damp(m.position.y, y + Math.sin(t * 1.1) * (c.hover ? 0.08 : 0.04), 8, dt);
+    m.position.x = damp(m.position.x, x + mouseTilt.current.x * 0.16, 14, step);
+    m.position.y = damp(m.position.y, y + mouseTilt.current.y * 0.1 + Math.sin(t * 1.1) * (c.hover ? 0.08 : 0.04), 8, step);
     shadow.current.position.y = -1.35 - e.current * 1.35;
     shadow.current.scale.setScalar(1 + e.current * 0.2);
 
     const fit = mobile ? (base * 2.15) / (0.2867 * aspect) : Math.max(10.5, 3.6 / (0.2867 * aspect) + 2);
     const camZ = hero ? fit + e.current * 4.2 - p * 0.8 : fit + 2.2 + e.current * 3 - p * 2.6;
-    camera.position.z = damp(camera.position.z, camZ, 10, dt);
-    camera.position.x = damp(camera.position.x, 0, 10, dt);
-    camera.position.y = damp(camera.position.y, 0.45 + e.current * 0.4, 8, dt);
+    camera.position.z = damp(camera.position.z, camZ, 10, step);
+    camera.position.x = damp(camera.position.x, 0, 10, step);
+    camera.position.y = damp(camera.position.y, 0.45 + e.current * 0.4, 8, step);
     camera.lookAt(0, mobile && hero ? 0.6 : 0, 0);
-    key.current.intensity = damp(key.current.intensity, c.hover ? 105 : 78, 4, dt);
+    key.current.intensity = damp(key.current.intensity, c.hover ? 105 : 78, 4, step);
   });
 
   return (
@@ -228,7 +241,11 @@ const Rig = ({ variant, ctrl, explodeTarget, scroll }) => {
           {BURGER_MODEL_URL ? (
             <GlbBurger url={BURGER_MODEL_URL} explodeRef={explodeRef} handlers={handlers} />
           ) : (
-            <ProceduralBurger explodeRef={explodeRef} handlers={handlers} />
+            <ProceduralBurger
+              explodeRef={explodeRef}
+              activeLayerRef={activeLayerRef}
+              handlers={handlers}
+            />
           )}
         </group>
       </group>
@@ -239,16 +256,57 @@ const Rig = ({ variant, ctrl, explodeTarget, scroll }) => {
   );
 };
 
-export default function BurgerStage({ variant = "hero", exploded, onToggle, scroll, active = true, testId }) {
+export default function BurgerStage({
+  variant = "hero",
+  exploded,
+  onToggle,
+  scroll,
+  active = true,
+  activeLayer = null,
+  testId,
+}) {
   const ctrl = useRef({ rot: -0.4, vel: 0.28, tilt: 0, dragging: false, hover: false });
   const explodeTarget = useRef(exploded ? 1 : 0);
+  const activeLayerRef = useRef(activeLayer);
+  const pointerRef = useRef({ x: 0, y: 0 });
   const drag = useRef(null);
   const lock = useRef(0);
   const touch = useMemo(isTouchDevice, []);
+  const reducedMotion = useMemo(
+    () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+    []
+  );
 
   useEffect(() => {
     explodeTarget.current = exploded ? 1 : 0;
   }, [exploded]);
+
+  useEffect(() => {
+    activeLayerRef.current = activeLayer;
+  }, [activeLayer]);
+
+  useEffect(() => {
+    if (variant !== "hero" || !active || touch || reducedMotion) return;
+    const onMove = (e) => {
+      if (e.pointerType === "touch") return;
+      const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      const ny = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
+      pointerRef.current.x = clamp(nx, -1, 1);
+      pointerRef.current.y = clamp(ny, -1, 1);
+    };
+    const onReset = () => {
+      pointerRef.current.x = 0;
+      pointerRef.current.y = 0;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("blur", onReset);
+    document.addEventListener("mouseleave", onReset);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("blur", onReset);
+      document.removeEventListener("mouseleave", onReset);
+    };
+  }, [variant, active, touch, reducedMotion]);
 
   useEffect(() => {
     const toggle = () => {
@@ -298,9 +356,21 @@ export default function BurgerStage({ variant = "hero", exploded, onToggle, scro
         dpr={[1, touch ? 1.5 : 1.8]}
         camera={{ fov: 32, position: [0, 0.45, 11] }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+        onCreated={({ gl }) => {
+          const canvas = gl.domElement;
+          canvas.addEventListener("webglcontextlost", (ev) => ev.preventDefault(), false);
+        }}
       >
         <Suspense fallback={null}>
-          <Rig variant={variant} ctrl={ctrl} explodeTarget={explodeTarget} scroll={scroll} />
+          <Rig
+            variant={variant}
+            ctrl={ctrl}
+            explodeTarget={explodeTarget}
+            activeLayerRef={activeLayerRef}
+            pointerRef={pointerRef}
+            reducedMotion={reducedMotion}
+            scroll={scroll}
+          />
         </Suspense>
       </Canvas>
     </div>

@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { motion } from "framer-motion";
+import { MaskRevealLine } from "@/components/ui/MaskReveal";
 import { MENU_EDITIONS } from "@/data/menuData";
 
 export default function EditionsSection() {
@@ -12,7 +13,7 @@ export default function EditionsSection() {
               ( 04 ) THE MENU
             </p>
             <h2 className="font-display-tight font-black uppercase text-[clamp(3rem,6vw,5.2rem)] text-[#ff521b]">
-              EDITIONS.
+              <MaskRevealLine>EDITIONS.</MaskRevealLine>
             </h2>
           </div>
 

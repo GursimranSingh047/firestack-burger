@@ -10,9 +10,21 @@
 }
 
 html {
-  scroll-behavior: smooth;
   background-color: #0b0b0c;
   color: #ffffff;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
 }
 
 body {

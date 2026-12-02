@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import MagneticButton from "@/components/ui/MagneticButton";
 
 const NAV_LINKS = [
   { num: "01", label: "BURGERS", href: "#burgers", id: "burgers" },
@@ -84,12 +85,13 @@ export default function Navbar() {
           })}
         </nav>
 
-        <a
+        <MagneticButton
           href="#menu"
+          strength={0.22}
           className="bg-[#ff521b] hover:bg-[#ff6a33] text-[#0b0b0c] font-mono text-[11px] font-bold uppercase tracking-[0.2em] px-5 py-3 transition-colors shrink-0"
         >
           GET HUNGRY
-        </a>
+        </MagneticButton>
       </div>
     </header>
   );
