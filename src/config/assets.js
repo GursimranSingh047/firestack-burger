@@ -1,18 +1,20 @@
-// Drop `burger.glb` into `public/models/` and set this to `"/models/burger.glb"` to swap out the procedural 3D burger.
+const pub = (path) => `${process.env.PUBLIC_URL || ""}${path}`;
+
+// Drop `burger.glb` into `public/models/` and set this to `pub("/models/burger.glb")` to swap out the procedural 3D burger.
 export const BURGER_MODEL_URL = null;
 
 export const IMAGES = {
-  classicSmash: "/images/classic-smash.jpg",
-  firestack: "/images/firestack.jpg",
-  truffleMelt: "/images/truffle-melt.jpg",
-  loadedFries: "/images/loaded-fries.jpg",
-  chocolateShake: "/images/chocolate-shake.jpg",
-  grillBg: "/images/grill-bg.jpg",
+  classicSmash: pub("/images/classic-smash.jpg"),
+  firestack: pub("/images/firestack.jpg"),
+  truffleMelt: pub("/images/truffle-melt.jpg"),
+  loadedFries: pub("/images/loaded-fries.jpg"),
+  chocolateShake: pub("/images/chocolate-shake.jpg"),
+  grillBg: pub("/images/grill-bg.jpg"),
   ingredients: {
-    lettuce: "/images/ingredients/lettuce.jpg",
-    cheese: "/images/ingredients/cheese.jpg",
-    patty: "/images/ingredients/patty.jpg",
-    tomato: "/images/ingredients/tomato.jpg",
-    sauce: "/images/ingredients/sauce.jpg",
+    lettuce: pub("/images/ingredients/lettuce.jpg"),
+    cheese: pub("/images/ingredients/cheese.jpg"),
+    patty: pub("/images/ingredients/patty.jpg"),
+    tomato: pub("/images/ingredients/tomato.jpg"),
+    sauce: pub("/images/ingredients/sauce.jpg"),
   },
 };
