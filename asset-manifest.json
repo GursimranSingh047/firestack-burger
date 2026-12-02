@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/firestack-burger/static/css/main.ef48c9ff.css",
+    "main.js": "/firestack-burger/static/js/main.12b376ed.js",
+    "index.html": "/firestack-burger/index.html",
+    "main.ef48c9ff.css.map": "/firestack-burger/static/css/main.ef48c9ff.css.map",
+    "main.12b376ed.js.map": "/firestack-burger/static/js/main.12b376ed.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.ef48c9ff.css",
+    "static/js/main.12b376ed.js"
+  ]
+}
