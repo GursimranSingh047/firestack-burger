@@ -23,11 +23,11 @@ export default function CraftSection() {
   const sauceY = useTransform(scrollYProgress, [0, 1], prefersReduced ? [0, 0] : [85, -35]);
 
   return (
-    <section id="craft" className="relative bg-[#0b0b0c] border-t border-white/[0.06]">
+    <section id="craft" className="relative bg-[#0b0b0c] border-t border-white/[0.08] overflow-x-clip">
       {/* Parallax Editorial Showcase */}
       <div
         ref={showcaseRef}
-        className="relative max-w-[1440px] mx-auto px-6 md:px-12 py-28 md:py-40 overflow-hidden"
+        className="relative max-w-[1440px] mx-auto px-5 sm:px-6 md:px-12 py-24 md:py-40 overflow-hidden"
       >
         {/* Top-left floating lettuce & patty */}
         <motion.img
@@ -131,11 +131,11 @@ export default function CraftSection() {
                 </motion.div>
               </div>
 
-              <span className="font-mono text-[11px] text-[#ff521b] mb-3">{item.num}</span>
+              <span className="font-mono text-[11px] text-[#ff521b] mb-3 tabular-nums">{item.num}</span>
               <h3 className="font-display font-extrabold uppercase text-[19px] leading-[1.08] text-white mb-4">
                 {item.title}
               </h3>
-              <p className="text-[13px] leading-relaxed text-white/50">{item.description}</p>
+              <p className="text-[14px] leading-relaxed text-white/65 text-pretty">{item.description}</p>
             </motion.div>
           ))}
         </div>

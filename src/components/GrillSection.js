@@ -43,17 +43,17 @@ export default function GrillSection() {
             <span className="text-[#ff521b]">FLAVOR.</span>
           </h2>
 
-          <p className="mt-6 text-[16px] md:text-[18px] text-white/75">
-            Grilled hot. Served fresh. Made for the moment.
+          <p className="mt-6 text-[16px] md:text-[18px] text-white/80 text-pretty">
+            Grilled hot. Served fresh. Made for the&nbsp;moment.
           </p>
 
-          <div className="mt-12 pt-8 border-t border-white/15 flex flex-wrap gap-10 md:gap-16">
+          <div className="mt-12 pt-8 border-t border-white/15 flex flex-wrap gap-8 sm:gap-12 md:gap-16">
             {GRILL_STATS.map((stat) => (
               <div key={stat.label}>
-                <div className="font-display font-black text-[34px] md:text-[42px] leading-none text-white">
+                <div className="font-display font-black text-[34px] md:text-[42px] leading-none text-white tabular-nums">
                   {stat.value}
                 </div>
-                <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
+                <div className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70">
                   {stat.label}
                 </div>
               </div>

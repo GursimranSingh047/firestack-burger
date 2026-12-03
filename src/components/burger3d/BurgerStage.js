@@ -200,7 +200,7 @@ const Rig = ({ variant, ctrl, explodeTarget, activeLayerRef, pointerRef, reduced
     const m = mover.current;
     m.scale.setScalar(damp(m.scale.x, sc, 5, step));
     const x = hero ? (mobile ? 0 : lerp(tablet ? 1.25 : 1.8, tablet ? -1.75 : -2.45, smoothstep(p, 0.12, 0.48))) : 0;
-    const y = hero ? (mobile ? 1.15 : 0) : mobile ? -0.2 : -0.75;
+    const y = hero ? (mobile ? 1.55 : 0) : mobile ? -0.15 : -0.75;
     m.position.x = damp(m.position.x, x + mouseTilt.current.x * 0.16, 14, step);
     m.position.y = damp(m.position.y, y + mouseTilt.current.y * 0.1 + Math.sin(t * 1.1) * (c.hover ? 0.08 : 0.04), 8, step);
     shadow.current.position.y = -1.35 - e.current * 1.35;
@@ -211,7 +211,7 @@ const Rig = ({ variant, ctrl, explodeTarget, activeLayerRef, pointerRef, reduced
     camera.position.z = damp(camera.position.z, camZ, 10, step);
     camera.position.x = damp(camera.position.x, 0, 10, step);
     camera.position.y = damp(camera.position.y, 0.45 + e.current * 0.4, 8, step);
-    camera.lookAt(0, mobile && hero ? 0.6 : 0, 0);
+    camera.lookAt(0, mobile && hero ? 0.1 : 0, 0);
     key.current.intensity = damp(key.current.intensity, c.hover ? 105 : 78, 4, step);
   });
 
@@ -320,24 +320,41 @@ export default function BurgerStage({
   }, [onToggle, touch]);
 
   const down = (e) => {
-    drag.current = { x: e.clientX, y: e.clientY, t: performance.now() };
+    if (drag.current) return;
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
     ctrl.current.dragging = true;
   };
   const move = (e) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || e.pointerId !== d.id) return;
     const now = performance.now();
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     const c = ctrl.current;
     c.rot += dx * 0.009;
     c.vel = clamp((dx * 0.009) / Math.max(0.008, (now - d.t) / 1000), -7, 7);
     c.tilt = clamp(c.tilt + dy * 0.003, -0.35, 0.35);
-    drag.current = { x: e.clientX, y: e.clientY, t: now };
+    drag.current = { id: d.id, x: e.clientX, y: e.clientY, t: now };
   };
-  const up = () => {
+  const up = (e) => {
+    if (e && drag.current && e.pointerId !== undefined && e.pointerId !== drag.current.id) return;
     drag.current = null;
     ctrl.current.dragging = false;
   };
+
+  useEffect(() => {
+    const cancelDrag = () => {
+      drag.current = null;
+      ctrl.current.dragging = false;
+    };
+    window.addEventListener("pointerup", cancelDrag);
+    window.addEventListener("pointercancel", cancelDrag);
+    window.addEventListener("blur", cancelDrag);
+    return () => {
+      window.removeEventListener("pointerup", cancelDrag);
+      window.removeEventListener("pointercancel", cancelDrag);
+      window.removeEventListener("blur", cancelDrag);
+    };
+  }, []);
 
   return (
     <div

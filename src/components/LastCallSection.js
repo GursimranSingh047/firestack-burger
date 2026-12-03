@@ -71,7 +71,7 @@ export default function LastCallSection() {
       <div className="relative z-20">
         <MagneticButton
           href="#menu"
-          className="bg-[#ff521b] hover:bg-[#ff6a33] text-[#0b0b0c] font-mono text-[12px] font-bold uppercase tracking-[0.22em] px-8 py-4 transition-colors shadow-[0_14px_40px_rgba(255,82,27,0.3)]"
+          className="min-h-[48px] bg-[#ff521b] hover:bg-[#ff6a33] text-[#0b0b0c] font-mono text-[12px] font-bold uppercase tracking-[0.22em] px-8 py-4 transition-colors shadow-[0_14px_36px_rgba(0,0,0,0.55)]"
           innerClassName="inline-flex items-center gap-2.5"
         >
           <Flame className="w-4 h-4" />

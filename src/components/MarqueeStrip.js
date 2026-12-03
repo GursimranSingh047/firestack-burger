@@ -47,7 +47,7 @@ export default function MarqueeStrip() {
         type="button"
         onClick={() => setRunning((r) => !r)}
         aria-label={running ? "Pause ticker animation" : "Play ticker animation"}
-        className="sr-only focus:not-sr-only focus:absolute focus:right-4 focus:top-2 focus:z-20 bg-[#141416] border border-white/20 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:right-4 focus:top-2 focus:z-20 bg-[#141416] border border-white/25 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest text-white"
       >
         {running ? "Pause" : "Play"}
       </button>

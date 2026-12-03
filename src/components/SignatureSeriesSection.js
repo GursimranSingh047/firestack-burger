@@ -51,7 +51,7 @@ function SignatureCard({ burger, idx, interactive }) {
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.5, delay: idx * 0.08 }}
       style={interactive ? { perspective: 950 } : undefined}
-      className="flex flex-col"
+      className="flex flex-col min-w-0"
     >
       <motion.div
         ref={cardRef}
@@ -75,7 +75,7 @@ function SignatureCard({ burger, idx, interactive }) {
 
         <a
           href="#menu"
-          className="relative z-10 flex flex-col flex-1 bg-[#0b0b0c] p-3 md:p-4 border border-white/[0.06] group-hover:border-transparent transition-colors"
+          className="relative z-10 flex flex-col flex-1 bg-[#0b0b0c] p-3 md:p-4 border border-white/[0.08] group-hover:border-transparent transition-colors"
         >
           {/* Subtle inner warm spotlight */}
           {interactive && (
@@ -86,7 +86,7 @@ function SignatureCard({ burger, idx, interactive }) {
             />
           )}
 
-          <div className="relative aspect-square overflow-hidden bg-[#121214] border border-white/[0.06]">
+          <div className="relative aspect-square overflow-hidden bg-[#121214] border border-white/[0.08]">
             <img
               src={burger.image}
               alt={burger.title}
@@ -95,25 +95,25 @@ function SignatureCard({ burger, idx, interactive }) {
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent"
+              className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"
             />
             <span
               aria-hidden="true"
-              className="absolute bottom-3 right-4 font-display font-black text-[68px] leading-none text-white/[0.14] select-none"
+              className="absolute bottom-3 right-4 font-display font-black text-[64px] md:text-[68px] leading-none text-white/[0.38] select-none tabular-nums"
             >
               {burger.num}
             </span>
           </div>
 
-          <div className="relative z-10 pt-5 pb-4 border-b border-white/[0.08] flex flex-col flex-1">
-            <div className="flex items-center justify-between font-mono text-[12px]">
+          <div className="relative z-10 pt-5 pb-4 border-b border-white/[0.1] flex flex-col flex-1">
+            <div className="flex items-center justify-between font-mono text-[12px] tabular-nums">
               <span className="text-[#ff521b]">{burger.num} —</span>
-              <span className="text-white/85">{burger.price}</span>
+              <span className="text-white/90">{burger.price}</span>
             </div>
 
             <div className="mt-3 flex items-center justify-between gap-4">
               <h3
-                className={`font-display font-extrabold uppercase text-[26px] md:text-[28px] tracking-tight transition-colors ${
+                className={`font-display font-extrabold uppercase text-[24px] md:text-[28px] tracking-tight transition-colors ${
                   burger.featured
                     ? "text-[#ff521b]"
                     : "text-white group-hover:text-[#ff521b]"
@@ -122,7 +122,7 @@ function SignatureCard({ burger, idx, interactive }) {
                 {burger.title}
               </h3>
               <span
-                className={`w-10 h-10 flex items-center justify-center bg-[#ff521b] text-[#0b0b0c] transition-all duration-300 ${
+                className={`w-10 h-10 shrink-0 flex items-center justify-center bg-[#ff521b] text-[#0b0b0c] transition-all duration-300 ${
                   burger.featured
                     ? "opacity-100 translate-y-0"
                     : "opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0"
@@ -133,7 +133,7 @@ function SignatureCard({ burger, idx, interactive }) {
               </span>
             </div>
 
-            <p className="mt-3 text-[13.5px] leading-relaxed text-white/50">
+            <p className="mt-3 text-[14px] leading-relaxed text-white/65 text-pretty">
               {burger.description}
             </p>
           </div>
@@ -149,14 +149,14 @@ export default function SignatureSeriesSection() {
   const interactive = !prefersReduced && !touch;
 
   return (
-    <section id="burgers" className="relative bg-[#0b0b0c] py-24 md:py-32 px-6 md:px-12">
+    <section id="burgers" className="relative bg-[#0b0b0c] py-20 md:py-32 px-5 sm:px-6 md:px-12 overflow-x-clip">
       <div className="max-w-[1440px] mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#ff521b] mb-4">
               ( 01 ) SIGNATURE SERIES
             </p>
-            <h2 className="font-display-tight font-black uppercase text-[clamp(2.6rem,5.2vw,4.5rem)] text-white">
+            <h2 className="font-display-tight font-black uppercase text-[clamp(2.5rem,5.2vw,4.5rem)] text-white">
               <MaskRevealLine>THREE BURGERS.</MaskRevealLine>
               <MaskRevealLine delay={0.09}>
                 <span className="text-[#ff521b]">NO FILLERS.</span>
@@ -164,13 +164,13 @@ export default function SignatureSeriesSection() {
             </h2>
           </div>
 
-          <p className="text-[14px] md:text-[15px] leading-relaxed text-white/55 max-w-[350px]">
+          <p className="text-[14px] md:text-[15px] leading-relaxed text-white/68 max-w-[360px] text-pretty">
             Each one engineered around a single idea, then refined on the flat iron until nothing
-            more can be taken away.
+            more can be taken&nbsp;away.
           </p>
         </div>
 
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-7">
+        <div className="mt-12 md:mt-14 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-7">
           {SIGNATURE_BURGERS.map((burger, idx) => (
             <SignatureCard
               key={burger.num}
